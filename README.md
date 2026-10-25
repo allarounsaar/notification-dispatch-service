@@ -4,14 +4,21 @@ Sends `EMAIL`, `SMS` and `PUSH` notifications, stores the outcome of each attemp
 
 This repository is a refactoring of a legacy Spring 4 application. The original assignment is in [ASSIGNMENT.md](ASSIGNMENT.md).
 
-## Running tests
+## Running
+
+Requires JDK 25 (Gradle itself needs JDK 17+; set `JAVA_HOME` or the IntelliJ Gradle JVM accordingly).
+
+```bash
+./gradlew bootRun
+```
 
 ```bash
 ./gradlew test
 ```
 
-> Gradle must run on JDK 17+ (set `JAVA_HOME` or the IntelliJ Gradle JVM accordingly).
-
 ## Decisions
 
 Notable design decisions and trade-offs are recorded here; the commit history covers the step-by-step changes.
+
+- **Gradle 7.6 → 9.8 first, on its own.** Gradle 7.6 cannot build for modern Java, so it had to move before Java. Gradle 9 no longer runs tests on Java 7, so the toolchain moved to Java 8 in the same step, which legacy Spring 4.3 still supports. The wrapper's distribution checksum is pinned so downloads are verified.
+- **Java 8 → 25 and Spring 4.3 → Spring Boot 4.1 together.** They cannot be split: Spring 4.3 cannot read Java 17+ class files, and Boot 4 requires Java 17+. Java 25 is the current LTS. The XML contexts, `web.xml` and WAR packaging were replaced by Boot auto-configuration with embedded Tomcat. Business code was left untouched in that commit, and the existing tests (moved to JUnit Jupiter with the same assertions) show the behaviour is unchanged.

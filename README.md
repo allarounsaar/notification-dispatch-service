@@ -10,7 +10,7 @@ This repository is a refactoring of a legacy Spring 4 application. The original 
 ./gradlew test
 ```
 
-> Until the Gradle upgrade lands, Gradle must run on JDK 8 (set `JAVA_HOME` accordingly).
+> Gradle must run on JDK 17+ (set `JAVA_HOME` or the IntelliJ Gradle JVM accordingly).
 
 ## Decisions
 

@@ -8,30 +8,23 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
-import com.example.homework.notification.dto.LegacyNotificationResponse;
+import com.example.homework.notification.model.Notification;
 
 public class LegacyDatabaseManager {
 
   private final JdbcTemplate jdbcTemplate;
-  private final RowMapper<LegacyNotificationResponse> rowMapper = new RowMapper<LegacyNotificationResponse>() {
-    @Override
-    public LegacyNotificationResponse mapRow(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
-      LegacyNotificationResponse response = new LegacyNotificationResponse();
-      response.setId(rs.getLong("id"));
-      response.setType(rs.getString("tp"));
-      response.setTarget(rs.getString("tgt"));
-      response.setPayload(rs.getString("pld"));
-      response.setStatus(rs.getString("st"));
-      response.setFailureCount(rs.getInt("fc"));
-      response.setDispatchCount(rs.getInt("dc"));
-      response.setBlocked("Y".equals(rs.getString("bl")) ? "Y" : "N");
-      response.setMessage(rs.getString("lm"));
-
-      response.setCreatedAt(rs.getTimestamp("crt"));
-      response.setUpdatedAt(rs.getTimestamp("upd"));
-      return response;
-    }
-  };
+  private final RowMapper<Notification> rowMapper = (rs, rowNum) -> new Notification(
+      rs.getLong("id"),
+      rs.getString("tp"),
+      rs.getString("tgt"),
+      rs.getString("pld"),
+      rs.getString("st"),
+      rs.getInt("fc"),
+      rs.getInt("dc"),
+      "Y".equals(rs.getString("bl")),
+      rs.getString("lm"),
+      rs.getTimestamp("crt").toInstant(),
+      rs.getTimestamp("upd").toInstant());
 
   public LegacyDatabaseManager(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
@@ -161,8 +154,8 @@ public class LegacyDatabaseManager {
     return latestDispatchCount.intValue();
   }
 
-  public LegacyNotificationResponse getLatestState() {
-    List<LegacyNotificationResponse> items = jdbcTemplate.query(
+  public Notification getLatestState() {
+    List<Notification> items = jdbcTemplate.query(
         "select * from ntf_tx order by id desc limit 1",
         rowMapper);
     if (items.isEmpty()) {
@@ -171,14 +164,14 @@ public class LegacyDatabaseManager {
     return items.get(0);
   }
 
-  public LegacyNotificationResponse getDispatchById(long id) {
+  public Notification getDispatchById(long id) {
     return jdbcTemplate.queryForObject(
         "select * from ntf_tx where id = ?",
         rowMapper,
         Long.valueOf(id));
   }
 
-  public List<LegacyNotificationResponse> getHistory() {
+  public List<Notification> getHistory() {
     return jdbcTemplate.query(
         "select * from ntf_tx order by id desc limit 20",
         rowMapper);

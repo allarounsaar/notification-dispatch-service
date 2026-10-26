@@ -2,6 +2,8 @@ package com.example.homework.notification.dto;
 
 import java.sql.Timestamp;
 
+import com.example.homework.notification.model.Notification;
+
 public class LegacyNotificationResponse {
 
   private long id;
@@ -15,6 +17,26 @@ public class LegacyNotificationResponse {
   private String message;
   private Timestamp createdAt;
   private Timestamp updatedAt;
+
+  public static LegacyNotificationResponse from(Notification notification) {
+    if (notification == null) {
+      return null;
+    }
+
+    LegacyNotificationResponse response = new LegacyNotificationResponse();
+    response.setId(notification.id());
+    response.setType(notification.type());
+    response.setTarget(notification.target());
+    response.setPayload(notification.payload());
+    response.setStatus(notification.status());
+    response.setFailureCount(notification.failureCount());
+    response.setDispatchCount(notification.dispatchCount());
+    response.setBlocked(notification.blocked() ? "Y" : "N");
+    response.setMessage(notification.message());
+    response.setCreatedAt(Timestamp.from(notification.createdAt()));
+    response.setUpdatedAt(Timestamp.from(notification.updatedAt()));
+    return response;
+  }
 
   public long getId() {
     return id;

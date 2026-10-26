@@ -56,7 +56,7 @@ public class LegacyNotificationEngine {
     try {
       handler.execute(safeTarget, safePayload);
       dbManager.resetDatabaseFailures(id);
-      return dbManager.getDispatchById(id);
+      return LegacyNotificationResponse.from(dbManager.getDispatchById(id));
     } catch (Exception e) {
       dbManager.recordDatabaseFailure(id, safeTarget, e.getMessage());
       throw e;
@@ -64,10 +64,10 @@ public class LegacyNotificationEngine {
   }
 
   public List<LegacyNotificationResponse> getHistory() {
-    return dbManager.getHistory();
+    return dbManager.getHistory().stream().map(LegacyNotificationResponse::from).toList();
   }
 
   public LegacyNotificationResponse getLatestState() {
-    return dbManager.getLatestState();
+    return LegacyNotificationResponse.from(dbManager.getLatestState());
   }
 }

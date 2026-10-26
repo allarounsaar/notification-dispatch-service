@@ -1,6 +1,5 @@
 package com.example.homework.notification.service;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
@@ -8,6 +7,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.example.homework.notification.config.NotificationProperties;
 import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.exception.CircuitBreakerOpenException;
 import com.example.homework.notification.exception.NotificationDeliveryException;
@@ -22,15 +22,16 @@ import com.example.homework.notification.repository.NotificationRepository;
 @Service
 public class NotificationService {
 
-  private static final int RATE_LIMIT_PER_MINUTE = 3;
-  private static final int CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3;
-
   private final Map<NotificationChannel, NotificationHandler> handlers = new EnumMap<>(NotificationChannel.class);
 
   private final NotificationRepository repository;
 
-  public NotificationService(NotificationRepository repository, List<NotificationHandler> handlers) {
+  private final NotificationProperties properties;
+
+  public NotificationService(
+      NotificationRepository repository, List<NotificationHandler> handlers, NotificationProperties properties) {
     this.repository = repository;
+    this.properties = properties;
     for (NotificationHandler handler : handlers) {
       if (this.handlers.put(handler.channel(), handler) != null) {
         throw new IllegalStateException("Multiple handlers for channel " + handler.channel());
@@ -57,7 +58,7 @@ public class NotificationService {
 
     Notification notification = repository.save(Notification.create(channel, safeTarget, safePayload));
 
-    if (repository.hasLastSendsAllFailed(CIRCUIT_BREAKER_FAILURE_THRESHOLD)) {
+    if (repository.hasLastSendsAllFailed(properties.circuitBreakerFailureThreshold())) {
       repository.save(notification.withStatus(NotificationStatus.REJECTED, "Circuit breaker OPEN via database state."));
       throw new CircuitBreakerOpenException("Circuit breaker OPEN via database state.");
     }
@@ -86,7 +87,7 @@ public class NotificationService {
   }
 
   private boolean isRateLimited(String target) {
-    Instant oneMinuteAgo = Instant.now().minus(Duration.ofMinutes(1));
-    return repository.countByTargetAndCreatedAtGreaterThanEqual(target, oneMinuteAgo) >= RATE_LIMIT_PER_MINUTE;
+    Instant windowStart = Instant.now().minus(properties.rateLimitWindow());
+    return repository.countByTargetAndCreatedAtGreaterThanEqual(target, windowStart) >= properties.rateLimitMaxRequests();
   }
 }

@@ -14,6 +14,11 @@ spring:
     mapper:
       accept-case-insensitive-enums: true
 
+notification:
+  rate-limit-max-requests: 3
+  rate-limit-window: 1m
+  circuit-breaker-failure-threshold: 3
+
 springdoc:
   api-docs:
     path: /v3/api-docs

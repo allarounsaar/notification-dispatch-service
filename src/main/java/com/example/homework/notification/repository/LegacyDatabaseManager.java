@@ -32,11 +32,11 @@ public class LegacyDatabaseManager {
     this.jdbcTemplate = jdbcTemplate;
   }
 
-  public boolean isUserBlacklistedOrRateLimited(String target) {
-    if (target != null && target.toLowerCase().contains("blocked")) {
-      return true;
-    }
+  public boolean isRecipientBlocked(String target) {
+    return target != null && target.toLowerCase().contains("blocked");
+  }
 
+  public boolean isRateLimited(String target) {
     Integer recentCount = jdbcTemplate.queryForObject(
         "select count(*) "
             + "from ntf_tx "

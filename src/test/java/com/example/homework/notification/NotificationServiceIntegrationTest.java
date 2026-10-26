@@ -9,6 +9,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 
 import com.example.homework.notification.dto.NotificationResponse;
+import com.example.homework.notification.exception.CircuitBreakerOpenException;
+import com.example.homework.notification.exception.NotificationDeliveryException;
+import com.example.homework.notification.exception.RecipientBlockedException;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 import com.example.homework.notification.service.NotificationService;
@@ -21,7 +24,7 @@ public class NotificationServiceIntegrationTest {
   private NotificationService notificationService;
 
   @Test
-  public void emailSuccessIsStoredAsSent() throws Exception {
+  public void emailSuccessIsStoredAsSent() {
     NotificationResponse response = notificationService.processNotification(NotificationChannel.EMAIL, "buyer@example.com", "hello");
 
     assertThat(response.status()).isEqualTo(NotificationStatus.SENT);
@@ -35,10 +38,8 @@ public class NotificationServiceIntegrationTest {
     try {
       notificationService.processNotification(NotificationChannel.SMS, "blocked-user@example.com", "hello");
       fail("Expected blocked target to fail");
-    } catch (RuntimeException ex) {
-      assertThat(ex.getMessage()).isEqualTo("Business Rule Violation: User is blacklisted or rate-limited by DB policy.");
-    } catch (Exception ex) {
-      fail("Expected RuntimeException but got: " + ex.getClass().getName());
+    } catch (RecipientBlockedException ex) {
+      assertThat(ex.getMessage()).isEqualTo("Recipient is blocked.");
     }
 
     assertThat(notificationService.getHistory()).isEmpty();
@@ -50,20 +51,16 @@ public class NotificationServiceIntegrationTest {
       try {
         notificationService.processNotification(NotificationChannel.EMAIL, "error-user@example.com", "boom");
         fail("Expected email failure");
-      } catch (RuntimeException ex) {
+      } catch (NotificationDeliveryException ex) {
         assertThat(ex.getMessage()).isEqualTo("SMTP Timeout");
-      } catch (Exception ex) {
-        fail("Expected RuntimeException but got: " + ex.getClass().getName());
       }
     }
 
     try {
       notificationService.processNotification(NotificationChannel.SMS, "ok-user@example.com", "hello");
       fail("Expected circuit breaker to reject the request");
-    } catch (RuntimeException ex) {
+    } catch (CircuitBreakerOpenException ex) {
       assertThat(ex.getMessage()).isEqualTo("Circuit breaker OPEN via database state.");
-    } catch (Exception ex) {
-      fail("Expected RuntimeException but got: " + ex.getClass().getName());
     }
 
     NotificationResponse latest = notificationService.getLatestState();

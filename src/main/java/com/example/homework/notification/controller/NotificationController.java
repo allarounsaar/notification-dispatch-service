@@ -27,7 +27,7 @@ public class NotificationController {
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public NotificationResponse send(@RequestBody NotificationRequest request) throws Exception {
+  public NotificationResponse send(@RequestBody NotificationRequest request) {
     return notificationService.processNotification(request.channel(), request.target(), request.payload());
   }
 

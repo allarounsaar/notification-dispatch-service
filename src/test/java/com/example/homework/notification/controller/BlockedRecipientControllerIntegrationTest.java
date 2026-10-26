@@ -17,7 +17,7 @@ import com.example.homework.notification.repository.NotificationRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class BlockedRecipientControllerTest {
+class BlockedRecipientControllerIntegrationTest {
 
   @Autowired
   private MockMvcTester mvc;
@@ -35,20 +35,35 @@ class BlockedRecipientControllerTest {
   }
 
   @Test
-  void blockedRecipientIsRejectedUntilUnblocked() {
+  void block_NewRecipient_RejectsSendsUntilUnblocked() {
     MvcTestResult blocked = post("/api/v1/blocked-recipients", "{\"target\":\"a@b.com\",\"reason\":\"spam\"}");
     assertThat(blocked).hasStatus(HttpStatus.CREATED);
     assertThat(blocked).bodyJson().extractingPath("$.target").isEqualTo("a@b.com");
     String id = blockedRecipientRepository.findAll().getFirst().id().toString();
 
-    assertThat(sendEmail()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    MvcTestResult rejected = sendEmail("a@b.com");
+    assertThat(rejected).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    assertThat(rejected).bodyJson().extractingPath("$.detail").isEqualTo("Recipient is blocked.");
+    assertThat(notificationRepository.findAll()).isEmpty();
 
     assertThat(mvc.delete().uri("/api/v1/blocked-recipients/{id}", id).exchange()).hasStatus(HttpStatus.NO_CONTENT);
-    assertThat(sendEmail()).hasStatus(HttpStatus.CREATED);
+    assertThat(sendEmail("a@b.com")).hasStatus(HttpStatus.CREATED);
   }
 
   @Test
-  void blockingTwiceReturns409() {
+  void block_MixedCaseTarget_RejectsSendsIgnoringCaseAndSpaces() {
+    post("/api/v1/blocked-recipients", "{\"target\":\"Someone@Example.com\"}");
+
+    assertThat(sendEmail("  someone@example.COM ")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+  }
+
+  @Test
+  void send_TargetNotOnBlocklist_Returns201() {
+    assertThat(sendEmail("blocked-user@example.com")).hasStatus(HttpStatus.CREATED);
+  }
+
+  @Test
+  void block_AlreadyBlockedTarget_Returns409() {
     post("/api/v1/blocked-recipients", "{\"target\":\"a@b.com\"}");
 
     MvcTestResult result = post("/api/v1/blocked-recipients", "{\"target\":\"A@B.com\"}");
@@ -58,7 +73,7 @@ class BlockedRecipientControllerTest {
   }
 
   @Test
-  void listReturnsBlockedRecipients() {
+  void list_BlockedRecipient_ReturnsIt() {
     post("/api/v1/blocked-recipients", "{\"target\":\"a@b.com\"}");
 
     assertThat(mvc.get().uri("/api/v1/blocked-recipients").exchange())
@@ -67,12 +82,12 @@ class BlockedRecipientControllerTest {
   }
 
   @Test
-  void blankTargetReturns400() {
+  void block_BlankTarget_Returns400() {
     assertThat(post("/api/v1/blocked-recipients", "{\"target\":\" \"}")).hasStatus(HttpStatus.BAD_REQUEST);
   }
 
-  private MvcTestResult sendEmail() {
-    return post("/api/v1/notifications", "{\"channel\":\"EMAIL\",\"target\":\"a@b.com\",\"payload\":\"hi\"}");
+  private MvcTestResult sendEmail(String target) {
+    return post("/api/v1/notifications", "{\"channel\":\"EMAIL\",\"target\":\"%s\",\"payload\":\"hi\"}".formatted(target));
   }
 
   private MvcTestResult post(String uri, String body) {

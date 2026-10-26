@@ -28,7 +28,7 @@ class GlobalExceptionHandlerTest {
   private NotificationService notificationService;
 
   @Test
-  void unsupportedChannelReturns400WithAllowedValues() {
+  void handleHttpMessageNotReadable_UnsupportedChannel_Returns400WithAllowedValues() {
     MvcTestResult result = post("{\"channel\":\"FAX\",\"target\":\"a@b.com\",\"payload\":\"hi\"}");
 
     assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
@@ -37,7 +37,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void missingFieldsReturn400ListingEachField() {
+  void handleMethodArgumentNotValid_MissingFields_Returns400ListingEachField() {
     MvcTestResult result = post("{}");
 
     assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
@@ -46,7 +46,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void blankTargetReturns400() {
+  void handleMethodArgumentNotValid_BlankTarget_Returns400() {
     MvcTestResult result = post("{\"channel\":\"SMS\",\"target\":\"   \",\"payload\":\"hi\"}");
 
     assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
@@ -54,7 +54,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void oversizedValuesReturn400() {
+  void handleMethodArgumentNotValid_OversizedValues_Returns400() {
     String target = "a".repeat(256);
     String payload = "p".repeat(10_001);
 
@@ -66,15 +66,27 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void serviceExceptionsMapToStatusCodes() {
+  void recipientBlocked_RecipientBlockedException_Returns422() {
     assertStatusFor(new RecipientBlockedException("Recipient is blocked."), HttpStatus.UNPROCESSABLE_CONTENT);
+  }
+
+  @Test
+  void rateLimitExceeded_RateLimitExceededException_Returns429() {
     assertStatusFor(new RateLimitExceededException("Rate limit exceeded for recipient."), HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  @Test
+  void circuitBreakerOpen_CircuitBreakerOpenException_Returns503() {
     assertStatusFor(new CircuitBreakerOpenException("Circuit breaker open for EMAIL."), HttpStatus.SERVICE_UNAVAILABLE);
+  }
+
+  @Test
+  void deliveryFailed_NotificationDeliveryException_Returns502() {
     assertStatusFor(new NotificationDeliveryException("SMTP Timeout", new RuntimeException()), HttpStatus.BAD_GATEWAY);
   }
 
   @Test
-  void unexpectedErrorHidesDetails() {
+  void unexpected_UnexpectedException_Returns500WithoutDetails() {
     willThrow(new IllegalStateException("db password=secret")).given(notificationService).processNotification(any());
 
     MvcTestResult result = post(VALID_BODY);

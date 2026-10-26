@@ -20,10 +20,10 @@
                 <constraints nullable="false"/>
             </column>
             <column name="message" type="varchar(255)" remarks="Last message or error detail"/>
-            <column name="created_at" type="timestamp">
+            <column name="created_at" type="timestamp with time zone">
                 <constraints nullable="false"/>
             </column>
-            <column name="updated_at" type="timestamp">
+            <column name="updated_at" type="timestamp with time zone">
                 <constraints nullable="false"/>
             </column>
         </createTable>
@@ -32,6 +32,12 @@
         <createIndex tableName="notification" indexName="ix_notification_target_created_at">
             <column name="target"/>
             <column name="created_at"/>
+        </createIndex>
+
+        <!-- circuit breaker reads the newest rows per channel -->
+        <createIndex tableName="notification" indexName="ix_notification_channel_id">
+            <column name="channel"/>
+            <column name="id"/>
         </createIndex>
     </changeSet>
 

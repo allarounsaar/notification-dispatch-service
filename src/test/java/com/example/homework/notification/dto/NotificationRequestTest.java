@@ -13,23 +13,23 @@ import tools.jackson.databind.json.JsonMapper;
 import com.example.homework.notification.model.NotificationChannel;
 
 @SpringBootTest
-class LegacyNotificationRequestTest {
+class NotificationRequestTest {
 
   @Autowired
   private JsonMapper mapper;
 
   @Test
   void channelIsCaseInsensitive() {
-    LegacyNotificationRequest request = mapper.readValue(
-        "{\"channel\":\"email\",\"target\":\"a@b.com\",\"payload\":\"hi\"}", LegacyNotificationRequest.class);
+    NotificationRequest request = mapper.readValue(
+        "{\"channel\":\"email\",\"target\":\"a@b.com\",\"payload\":\"hi\"}", NotificationRequest.class);
 
-    assertThat(request.getChannel()).isEqualTo(NotificationChannel.EMAIL);
+    assertThat(request.channel()).isEqualTo(NotificationChannel.EMAIL);
   }
 
   @Test
   void unsupportedChannelIsRejected() {
     assertThatThrownBy(() -> mapper.readValue(
-        "{\"channel\":\"FAX\",\"target\":\"a@b.com\",\"payload\":\"hi\"}", LegacyNotificationRequest.class))
+        "{\"channel\":\"FAX\",\"target\":\"a@b.com\",\"payload\":\"hi\"}", NotificationRequest.class))
         .isInstanceOf(InvalidFormatException.class)
         .hasMessageContaining("FAX");
   }

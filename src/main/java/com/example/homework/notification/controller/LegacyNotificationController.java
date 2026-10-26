@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-import com.example.homework.notification.dto.LegacyNotificationRequest;
 import com.example.homework.notification.dto.LegacyNotificationResponse;
+import com.example.homework.notification.dto.NotificationRequest;
 import com.example.homework.notification.service.LegacyNotificationEngine;
 
 @Controller
@@ -24,8 +24,8 @@ public class LegacyNotificationController {
 
   @RequestMapping(value = "/send", method = RequestMethod.POST)
   @ResponseBody
-  public LegacyNotificationResponse send(@RequestBody LegacyNotificationRequest request) throws Exception {
-    return engine.processNotification(request.getChannel(), request.getTarget(), request.getPayload());
+  public LegacyNotificationResponse send(@RequestBody NotificationRequest request) throws Exception {
+    return engine.processNotification(request.channel(), request.target(), request.payload());
   }
 
   @RequestMapping(value = "/history", method = RequestMethod.GET)

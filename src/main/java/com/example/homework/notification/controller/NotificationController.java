@@ -2,6 +2,8 @@ package com.example.homework.notification.controller;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +29,7 @@ public class NotificationController {
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public NotificationResponse send(@RequestBody NotificationRequest request) {
+  public NotificationResponse send(@Valid @RequestBody NotificationRequest request) {
     return notificationService.processNotification(request.channel(), request.target(), request.payload());
   }
 

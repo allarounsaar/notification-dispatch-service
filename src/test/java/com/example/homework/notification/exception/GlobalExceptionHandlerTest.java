@@ -37,8 +37,36 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void missingFieldsReturn400ListingEachField() {
+    MvcTestResult result = post("{}");
+
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).bodyJson().extractingPath("$.detail")
+        .isEqualTo("channel: must not be null; target: must not be blank");
+  }
+
+  @Test
+  void blankTargetReturns400() {
+    MvcTestResult result = post("{\"channel\":\"SMS\",\"target\":\"   \",\"payload\":\"hi\"}");
+
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("target: must not be blank");
+  }
+
+  @Test
+  void oversizedValuesReturn400() {
+    String target = "a".repeat(256);
+    String payload = "p".repeat(10_001);
+
+    MvcTestResult result = post("{\"channel\":\"SMS\",\"target\":\"%s\",\"payload\":\"%s\"}".formatted(target, payload));
+
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).bodyJson().extractingPath("$.detail")
+        .isEqualTo("payload: size must be between 0 and 10000; target: size must be between 0 and 255");
+  }
+
+  @Test
   void serviceExceptionsMapToStatusCodes() {
-    assertStatusFor(new InvalidNotificationRequestException("Target is mandatory."), HttpStatus.BAD_REQUEST);
     assertStatusFor(new RecipientBlockedException("Recipient is blocked."), HttpStatus.UNPROCESSABLE_CONTENT);
     assertStatusFor(new RateLimitExceededException("Rate limit exceeded for recipient."), HttpStatus.TOO_MANY_REQUESTS);
     assertStatusFor(new CircuitBreakerOpenException("Circuit breaker OPEN via database state."), HttpStatus.SERVICE_UNAVAILABLE);

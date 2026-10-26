@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.exception.CircuitBreakerOpenException;
-import com.example.homework.notification.exception.InvalidNotificationRequestException;
 import com.example.homework.notification.exception.NotificationDeliveryException;
 import com.example.homework.notification.exception.RateLimitExceededException;
 import com.example.homework.notification.exception.RecipientBlockedException;
@@ -45,16 +44,8 @@ public class NotificationService {
 
   public synchronized NotificationResponse processNotification(NotificationChannel channel, String target, String payload) {
 
-    String safeTarget = target != null ? target.trim() : null;
+    String safeTarget = target.trim();
     String safePayload = payload != null ? payload : "";
-
-    if (channel == null) {
-      throw new InvalidNotificationRequestException("Channel is mandatory.");
-    }
-
-    if (safeTarget == null || safeTarget.length() == 0) {
-      throw new InvalidNotificationRequestException("Target is mandatory.");
-    }
 
     if (isRecipientBlocked(safeTarget)) {
       throw new RecipientBlockedException("Recipient is blocked.");

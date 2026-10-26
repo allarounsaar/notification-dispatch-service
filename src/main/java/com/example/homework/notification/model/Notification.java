@@ -7,7 +7,7 @@ public record Notification(
     String type,
     String target,
     String payload,
-    String status,
+    NotificationStatus status,
     int failureCount,
     int dispatchCount,
     boolean blocked,

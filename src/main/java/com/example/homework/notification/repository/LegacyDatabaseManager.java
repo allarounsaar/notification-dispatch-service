@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 import com.example.homework.notification.model.Notification;
+import com.example.homework.notification.model.NotificationStatus;
 
 public class LegacyDatabaseManager {
 
@@ -18,7 +19,7 @@ public class LegacyDatabaseManager {
       rs.getString("tp"),
       rs.getString("tgt"),
       rs.getString("pld"),
-      rs.getString("st"),
+      NotificationStatus.valueOf(rs.getString("st")),
       rs.getInt("fc"),
       rs.getInt("dc"),
       "Y".equals(rs.getString("bl")),
@@ -60,7 +61,7 @@ public class LegacyDatabaseManager {
         type,
         target,
         payload,
-        "N",
+        NotificationStatus.NEW.name(),
         Integer.valueOf(currentFailureCount),
         Integer.valueOf(nextDispatchCount),
         blocked,
@@ -101,7 +102,7 @@ public class LegacyDatabaseManager {
     int nextFailureCount = getFailureCountFromDatabase() + 1;
     jdbcTemplate.update(
         "update ntf_tx set st = ?, fc = ?, lm = ?, upd = ? where id = ?",
-        "E",
+        NotificationStatus.FAILED.name(),
         Integer.valueOf(nextFailureCount),
         shorten(error),
         new Timestamp(System.currentTimeMillis()),
@@ -119,7 +120,7 @@ public class LegacyDatabaseManager {
   public void resetDatabaseFailures(long id) {
     jdbcTemplate.update(
         "update ntf_tx set st = ?, fc = ?, lm = ?, upd = ? where id = ?",
-        "S",
+        NotificationStatus.SENT.name(),
         Integer.valueOf(0),
         "SENT",
         new Timestamp(System.currentTimeMillis()),
@@ -129,7 +130,7 @@ public class LegacyDatabaseManager {
   public void recordUnsupportedType(long id, String type) {
     jdbcTemplate.update(
         "update ntf_tx set st = ?, lm = ?, upd = ? where id = ?",
-        "U",
+        NotificationStatus.UNSUPPORTED.name(),
         shorten("Unsupported type: " + type),
         new Timestamp(System.currentTimeMillis()),
         Long.valueOf(id));
@@ -138,7 +139,7 @@ public class LegacyDatabaseManager {
   public void markAsSkipped(long id, String message) {
     jdbcTemplate.update(
         "update ntf_tx set st = ?, lm = ?, upd = ? where id = ?",
-        "R",
+        NotificationStatus.REJECTED.name(),
         shorten(message),
         new Timestamp(System.currentTimeMillis()),
         Long.valueOf(id));

@@ -5,7 +5,7 @@ create table ntf_tx (
     tp varchar(32) not null,
     tgt varchar(255) not null,
     pld clob,
-    st varchar(1) not null,
+    st varchar(16) not null,
     fc integer not null,
     dc integer not null,
     bl varchar(1) not null,
@@ -19,7 +19,7 @@ comment on column ntf_tx.id is 'Primary key for the notification transaction';
 comment on column ntf_tx.tp is 'Notification type';
 comment on column ntf_tx.tgt is 'Target destination for the notification';
 comment on column ntf_tx.pld is 'Notification payload content';
-comment on column ntf_tx.st is 'Current notification state (N=NEW, S=SENT, E=ERR, U=UNKNOWN, R=REJECTED)';
+comment on column ntf_tx.st is 'Current notification state (NEW, SENT, FAILED, UNSUPPORTED, REJECTED)';
 comment on column ntf_tx.fc is 'Failure counter';
 comment on column ntf_tx.dc is 'Dispatch counter';
 comment on column ntf_tx.bl is 'Whether the notification is blacklisted or blocked (Y/N)';

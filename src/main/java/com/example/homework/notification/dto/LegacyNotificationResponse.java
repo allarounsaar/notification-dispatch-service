@@ -3,6 +3,7 @@ package com.example.homework.notification.dto;
 import java.sql.Timestamp;
 
 import com.example.homework.notification.model.Notification;
+import com.example.homework.notification.model.NotificationStatus;
 
 public class LegacyNotificationResponse {
 
@@ -10,7 +11,7 @@ public class LegacyNotificationResponse {
   private String type;
   private String target;
   private String payload;
-  private String status;
+  private NotificationStatus status;
   private int failureCount;
   private int dispatchCount;
   private String blocked;
@@ -70,11 +71,11 @@ public class LegacyNotificationResponse {
     this.payload = payload;
   }
 
-  public String getStatus() {
+  public NotificationStatus getStatus() {
     return status;
   }
 
-  public void setStatus(String status) {
+  public void setStatus(NotificationStatus status) {
     this.status = status;
   }
 

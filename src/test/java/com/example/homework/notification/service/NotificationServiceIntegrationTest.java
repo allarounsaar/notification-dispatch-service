@@ -1,4 +1,4 @@
-package com.example.homework.notification;
+package com.example.homework.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -15,7 +15,6 @@ import com.example.homework.notification.exception.RecipientBlockedException;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 import com.example.homework.notification.repository.NotificationRepository;
-import com.example.homework.notification.service.NotificationService;
 
 @SpringBootTest
 public class NotificationServiceIntegrationTest {

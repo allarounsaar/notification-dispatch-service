@@ -1,17 +1,24 @@
 package com.example.homework.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.BDDMockito.given;
+
+import java.time.Clock;
+import java.time.Instant;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.example.homework.notification.dto.NotificationRequest;
 import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.exception.CircuitBreakerOpenException;
 import com.example.homework.notification.exception.NotificationDeliveryException;
+import com.example.homework.notification.exception.RateLimitExceededException;
 import com.example.homework.notification.exception.RecipientBlockedException;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
@@ -26,9 +33,15 @@ public class NotificationServiceIntegrationTest {
   @Autowired
   private NotificationRepository repository;
 
+  @MockitoBean
+  private Clock clock;
+
+  private Instant now = Instant.parse("2026-01-01T12:00:00Z");
+
   @BeforeEach
-  void cleanDatabase() {
+  void setUp() {
     repository.deleteAll();
+    given(clock.instant()).willAnswer(invocation -> now);
   }
 
   @Test
@@ -73,5 +86,48 @@ public class NotificationServiceIntegrationTest {
     assertThat(notificationService.getHistory())
         .hasSize(3)
         .allMatch(n -> n.status() == NotificationStatus.FAILED);
+  }
+
+  @Test
+  void fourthRequestWithinWindowIsRejectedWithoutStoring() {
+    sendSms("busy-user@example.com", 3);
+
+    assertThatThrownBy(() -> sendSms("busy-user@example.com", 1))
+        .isInstanceOf(RateLimitExceededException.class)
+        .hasMessage("Rate limit exceeded for recipient.");
+    assertThat(notificationService.getHistory()).hasSize(3);
+  }
+
+  @Test
+  void rateLimitIsPerRecipient() {
+    sendSms("busy-user@example.com", 3);
+
+    sendSms("other-user@example.com", 1);
+
+    assertThat(notificationService.getHistory()).hasSize(4);
+  }
+
+  @Test
+  void rateLimitStillAppliesAtWindowEdge() {
+    sendSms("busy-user@example.com", 3);
+    now = now.plusSeconds(60);
+
+    assertThatThrownBy(() -> sendSms("busy-user@example.com", 1)).isInstanceOf(RateLimitExceededException.class);
+  }
+
+  @Test
+  void rateLimitResetsAfterWindow() {
+    sendSms("busy-user@example.com", 3);
+    now = now.plusSeconds(61);
+
+    sendSms("busy-user@example.com", 1);
+
+    assertThat(notificationService.getHistory()).hasSize(4);
+  }
+
+  private void sendSms(String target, int times) {
+    for (int i = 0; i < times; i++) {
+      notificationService.processNotification(new NotificationRequest(NotificationChannel.SMS, target, "hello"));
+    }
   }
 }

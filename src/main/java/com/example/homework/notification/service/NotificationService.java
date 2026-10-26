@@ -1,5 +1,6 @@
 package com.example.homework.notification.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
@@ -33,10 +34,14 @@ public class NotificationService {
 
   private final NotificationProperties properties;
 
+  private final Clock clock;
+
   public NotificationService(
-      NotificationRepository repository, List<NotificationHandler> handlers, NotificationProperties properties) {
+      NotificationRepository repository, List<NotificationHandler> handlers, NotificationProperties properties,
+      Clock clock) {
     this.repository = repository;
     this.properties = properties;
+    this.clock = clock;
     for (NotificationHandler handler : handlers) {
       if (this.handlers.put(handler.channel(), handler) != null) {
         throw new IllegalStateException("Multiple handlers for channel " + handler.channel());
@@ -57,7 +62,7 @@ public class NotificationService {
     validateRecipientNotBlocked(target);
     validateRecipientRateLimit(target);
 
-    Notification notification = repository.save(Notification.create(channel, target, payload));
+    Notification notification = repository.save(Notification.create(channel, target, payload, clock.instant()));
     Notification sent = send(notification);
 
     return NotificationResponse.from(sent);
@@ -78,7 +83,7 @@ public class NotificationService {
   }
 
   private void validateRecipientRateLimit(String target) {
-    Instant windowStart = Instant.now().minus(properties.rateLimitWindow());
+    Instant windowStart = clock.instant().minus(properties.rateLimitWindow());
     if (repository.countByTargetAndCreatedAtGreaterThanEqual(target, windowStart) >= properties.rateLimitMaxRequests()) {
       throw new RateLimitExceededException("Rate limit exceeded for recipient.");
     }
@@ -96,9 +101,9 @@ public class NotificationService {
     try {
       NotificationHandler handler = handlers.get(notification.channel());
       handler.execute(notification.target(), notification.payload());
-      return repository.save(notification.withStatus(NotificationStatus.SENT, "SENT"));
+      return repository.save(notification.withStatus(NotificationStatus.SENT, "SENT", clock.instant()));
     } catch (Exception e) {
-      repository.save(notification.withStatus(NotificationStatus.FAILED, e.getMessage()));
+      repository.save(notification.withStatus(NotificationStatus.FAILED, e.getMessage(), clock.instant()));
       throw new NotificationDeliveryException(e.getMessage(), e);
     }
   }

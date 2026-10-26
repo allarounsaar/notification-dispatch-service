@@ -17,13 +17,12 @@ public record Notification(
 
   private static final int MESSAGE_MAX_LENGTH = 255;
 
-  public static Notification create(NotificationChannel channel, String target, String payload) {
-    Instant now = Instant.now();
+  public static Notification create(NotificationChannel channel, String target, String payload, Instant now) {
     return new Notification(null, channel, target, payload, NotificationStatus.NEW, "START", now, now);
   }
 
-  public Notification withStatus(NotificationStatus newStatus, String newMessage) {
-    return new Notification(id, channel, target, payload, newStatus, shorten(newMessage), createdAt, Instant.now());
+  public Notification withStatus(NotificationStatus newStatus, String newMessage, Instant now) {
+    return new Notification(id, channel, target, payload, newStatus, shorten(newMessage), createdAt, now);
   }
 
   private static String shorten(String value) {

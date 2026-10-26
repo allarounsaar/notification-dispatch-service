@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="002-create-blocked-recipient-table" author="allar.ounsaar">
+        <createTable tableName="blocked_recipient" remarks="Recipients that must not receive notifications">
+            <column name="id" type="uuid" defaultValueComputed="${uuid_v7}" remarks="UUID v7, time-ordered">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="target" type="varchar(255)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_blocked_recipient_target"/>
+            </column>
+            <column name="reason" type="varchar(255)"/>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

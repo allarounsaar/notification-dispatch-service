@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.example.homework.notification.dto.BlockedRecipientRequest;
 import com.example.homework.notification.dto.NotificationRequest;
 import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.exception.CircuitBreakerOpenException;
@@ -22,6 +23,7 @@ import com.example.homework.notification.exception.RateLimitExceededException;
 import com.example.homework.notification.exception.RecipientBlockedException;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
+import com.example.homework.notification.repository.BlockedRecipientRepository;
 import com.example.homework.notification.repository.NotificationRepository;
 
 @SpringBootTest
@@ -33,6 +35,12 @@ public class NotificationServiceIntegrationTest {
   @Autowired
   private NotificationRepository repository;
 
+  @Autowired
+  private BlockedRecipientService blockedRecipientService;
+
+  @Autowired
+  private BlockedRecipientRepository blockedRecipientRepository;
+
   @MockitoBean
   private Clock clock;
 
@@ -41,6 +49,7 @@ public class NotificationServiceIntegrationTest {
   @BeforeEach
   void setUp() {
     repository.deleteAll();
+    blockedRecipientRepository.deleteAll();
     given(clock.instant()).willAnswer(invocation -> now);
   }
 
@@ -54,6 +63,8 @@ public class NotificationServiceIntegrationTest {
 
   @Test
   public void blockedTargetFailsBeforeDispatchIsInserted() {
+    blockedRecipientService.block(new BlockedRecipientRequest("blocked-user@example.com", "spam complaint"));
+
     try {
       notificationService.processNotification(new NotificationRequest(NotificationChannel.SMS, "blocked-user@example.com", "hello"));
       fail("Expected blocked target to fail");
@@ -62,6 +73,31 @@ public class NotificationServiceIntegrationTest {
     }
 
     assertThat(notificationService.getHistory()).isEmpty();
+  }
+
+  @Test
+  void blockedTargetMatchesIgnoringCase() {
+    blockedRecipientService.block(new BlockedRecipientRequest("Someone@Example.com", null));
+
+    assertThatThrownBy(() -> sendEmail("  someone@example.COM "))
+        .isInstanceOf(RecipientBlockedException.class);
+  }
+
+  @Test
+  void unblockedTargetCanReceiveAgain() {
+    var blocked = blockedRecipientService.block(new BlockedRecipientRequest("someone@example.com", null));
+    blockedRecipientService.unblock(blocked.id());
+
+    sendEmail("someone@example.com");
+
+    assertThat(notificationService.getHistory()).hasSize(1);
+  }
+
+  @Test
+  void targetNotOnBlocklistIsNotBlocked() {
+    sendEmail("blocked-user@example.com");
+
+    assertThat(notificationService.getHistory()).hasSize(1);
   }
 
   @Test

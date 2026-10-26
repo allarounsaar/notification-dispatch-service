@@ -32,14 +32,17 @@ public class NotificationService {
 
   private final NotificationRepository repository;
 
+  private final BlockedRecipientService blockedRecipientService;
+
   private final NotificationProperties properties;
 
   private final Clock clock;
 
   public NotificationService(
-      NotificationRepository repository, List<NotificationSender> senders, NotificationProperties properties,
-      Clock clock) {
+      NotificationRepository repository, BlockedRecipientService blockedRecipientService,
+      List<NotificationSender> senders, NotificationProperties properties, Clock clock) {
     this.repository = repository;
+    this.blockedRecipientService = blockedRecipientService;
     this.properties = properties;
     this.clock = clock;
     for (NotificationSender sender : senders) {
@@ -77,7 +80,7 @@ public class NotificationService {
   }
 
   private void validateRecipientNotBlocked(String target) {
-    if (target.toLowerCase().contains("blocked")) {
+    if (blockedRecipientService.isBlocked(target)) {
       throw new RecipientBlockedException("Recipient is blocked.");
     }
   }

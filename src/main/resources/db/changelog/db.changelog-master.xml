@@ -9,5 +9,6 @@
     <property name="uuid_v7" value="uuidv7()" dbms="postgresql"/>
 
     <include file="changes/001-create-notification-table.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-create-blocked-recipient-table.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

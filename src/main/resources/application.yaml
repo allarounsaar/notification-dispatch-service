@@ -7,9 +7,6 @@ spring:
     password:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
-  h2:
-    console:
-      enabled: true
   jackson:
     mapper:
       accept-case-insensitive-enums: true
@@ -20,8 +17,9 @@ notification:
   circuit-breaker-failure-threshold: 3
   circuit-breaker-open-duration: 30s
 
+# development tools are off by default; enable with the dev profile
 springdoc:
   api-docs:
-    path: /v3/api-docs
+    enabled: false
   swagger-ui:
-    path: /swagger-ui.html
+    enabled: false

@@ -12,16 +12,23 @@ Requires JDK 25 (Gradle itself needs JDK 17+; set `JAVA_HOME` or the IntelliJ Gr
 ./gradlew bootRun
 ```
 
+For local development, run with the `dev` profile, which enables Swagger UI and the H2 console:
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=dev'
+```
+
 ```bash
 ./gradlew test
 ```
 
-## API documentation
+## Development tools
 
-With the app running (`./gradlew bootRun`):
+Available only with the `dev` profile:
 
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - OpenAPI spec (JSON): http://localhost:8080/v3/api-docs
+- H2 console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:demo`, user `sa`, empty password)
 
 ## Decisions
 
@@ -29,7 +36,7 @@ Notable design decisions and trade-offs are recorded here; the commit history co
 
 - **Gradle 7.6 → 9.8 first, on its own.** Gradle 7.6 cannot build for modern Java, so it had to move before Java. Gradle 9 no longer runs tests on Java 7, so the toolchain moved to Java 8 in the same step, which legacy Spring 4.3 still supports. The wrapper's distribution checksum is pinned so downloads are verified.
 - **Java 8 → 25 and Spring 4.3 → Spring Boot 4.1 together.** They cannot be split: Spring 4.3 cannot read Java 17+ class files, and Boot 4 requires Java 17+. Java 25 is the current LTS. The XML contexts, `web.xml` and WAR packaging were replaced by Boot auto-configuration with embedded Tomcat. Business code was left untouched in that commit, and the existing tests (moved to JUnit Jupiter with the same assertions) show the behaviour is unchanged.
-- **Swagger UI via springdoc-openapi.** Added as a development aid: endpoints can be tried from the browser, and the docs are generated from the controllers so they can't drift from the code. In production it would be disabled or restricted (`springdoc.swagger-ui.enabled=false`).
+- **Swagger UI via springdoc-openapi.** Added as a development aid: endpoints can be tried from the browser, and the docs are generated from the controllers so they can't drift from the code. It is enabled only in the `dev` profile, together with the H2 console: both expose internals (the API surface, and full database access without a password) and are off by default.
 - **Packages by responsibility.** Code under `notification` is split into `controller`, `service`, `repository`, `dto` and `sender`. Even for a small app this gives every class an obvious home and makes layer dependencies visible in imports; the trade-off is that classes must be `public` to cross package boundaries.
 - **Errors as ProblemDetail (RFC 9457).** Previously every failure returned 500. Custom exceptions are mapped by `GlobalExceptionHandler` to specific status codes (400 invalid input, 422 blocked recipient, 429 rate limit, 502 delivery failure, 503 circuit breaker open) using the standard format Spring also uses for its own errors. Unexpected errors return a generic 500 and are logged in full.
 - **Liquibase schema and Spring Data JDBC.** The `ntf_tx` table and `LegacyDatabaseManager` are replaced by a `notification` table with readable columns, a `Notification` record and `NotificationRepository`. Spring Data JDBC was chosen over JPA: one table with simple writes needs no lazy loading or dirty checking. Ids are database-generated UUID v7 (time-ordered, unlike the unsafe `max(id)+1`); since Liquibase does not translate functions, the generator is a changelog property per database. No baseline changeset for the old table: the database is in-memory with no data to migrate.

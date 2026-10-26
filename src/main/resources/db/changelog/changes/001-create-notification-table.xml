@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-notification-table" author="allar.ounsaar">
+        <createTable tableName="notification" remarks="One row per notification dispatch attempt">
+            <column name="id" type="uuid" defaultValueComputed="${uuid_v7}" remarks="UUID v7, time-ordered">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="channel" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payload" type="clob"/>
+            <column name="status" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message" type="varchar(255)" remarks="Last message or error detail"/>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- rate limit counts recent attempts per target -->
+        <createIndex tableName="notification" indexName="ix_notification_target_created_at">
+            <column name="target"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

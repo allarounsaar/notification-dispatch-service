@@ -1,20 +1,18 @@
 package com.example.homework.notification.dto;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import com.example.homework.notification.model.Notification;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 
 public record NotificationResponse(
-    long id,
+    UUID id,
     NotificationChannel channel,
     String target,
     String payload,
     NotificationStatus status,
-    int failureCount,
-    int dispatchCount,
-    String blocked,
     String message,
     Instant createdAt,
     Instant updatedAt) {
@@ -29,9 +27,6 @@ public record NotificationResponse(
         notification.target(),
         notification.payload(),
         notification.status(),
-        notification.failureCount(),
-        notification.dispatchCount(),
-        notification.blocked() ? "Y" : "N",
         notification.message(),
         notification.createdAt(),
         notification.updatedAt());

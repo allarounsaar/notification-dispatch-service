@@ -1,10 +1,11 @@
 package com.example.homework.notification.service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.example.homework.notification.dto.NotificationResponse;
@@ -14,18 +15,23 @@ import com.example.homework.notification.exception.NotificationDeliveryException
 import com.example.homework.notification.exception.RateLimitExceededException;
 import com.example.homework.notification.exception.RecipientBlockedException;
 import com.example.homework.notification.handler.NotificationHandler;
+import com.example.homework.notification.model.Notification;
 import com.example.homework.notification.model.NotificationChannel;
-import com.example.homework.notification.repository.LegacyDatabaseManager;
+import com.example.homework.notification.model.NotificationStatus;
+import com.example.homework.notification.repository.NotificationRepository;
 
 @Service
 public class NotificationService {
 
+  private static final int RATE_LIMIT_PER_MINUTE = 3;
+  private static final int CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3;
+
   private final Map<NotificationChannel, NotificationHandler> handlers = new EnumMap<>(NotificationChannel.class);
 
-  private final LegacyDatabaseManager dbManager;
+  private final NotificationRepository repository;
 
-  public NotificationService(JdbcTemplate jdbcTemplate, List<NotificationHandler> handlers) {
-    this.dbManager = new LegacyDatabaseManager(jdbcTemplate);
+  public NotificationService(NotificationRepository repository, List<NotificationHandler> handlers) {
+    this.repository = repository;
     for (NotificationHandler handler : handlers) {
       if (this.handlers.put(handler.channel(), handler) != null) {
         throw new IllegalStateException("Multiple handlers for channel " + handler.channel());
@@ -50,18 +56,18 @@ public class NotificationService {
       throw new InvalidNotificationRequestException("Target is mandatory.");
     }
 
-    if (dbManager.isRecipientBlocked(safeTarget)) {
+    if (isRecipientBlocked(safeTarget)) {
       throw new RecipientBlockedException("Recipient is blocked.");
     }
 
-    if (dbManager.isRateLimited(safeTarget)) {
+    if (isRateLimited(safeTarget)) {
       throw new RateLimitExceededException("Rate limit exceeded for recipient.");
     }
 
-    long id = dbManager.openDispatch(channel, safeTarget, safePayload);
+    Notification notification = repository.save(Notification.create(channel, safeTarget, safePayload));
 
-    if (dbManager.getFailureCountFromDatabase() >= 3) {
-      dbManager.markAsSkipped(id, "Circuit breaker OPEN via database state.");
+    if (repository.hasLastSendsAllFailed(CIRCUIT_BREAKER_FAILURE_THRESHOLD)) {
+      repository.save(notification.withStatus(NotificationStatus.REJECTED, "Circuit breaker OPEN via database state."));
       throw new CircuitBreakerOpenException("Circuit breaker OPEN via database state.");
     }
 
@@ -69,19 +75,27 @@ public class NotificationService {
 
     try {
       handler.execute(safeTarget, safePayload);
-      dbManager.resetDatabaseFailures(id);
-      return NotificationResponse.from(dbManager.getDispatchById(id));
+      return NotificationResponse.from(repository.save(notification.withStatus(NotificationStatus.SENT, "SENT")));
     } catch (Exception e) {
-      dbManager.recordDatabaseFailure(id, safeTarget, e.getMessage());
+      repository.save(notification.withStatus(NotificationStatus.FAILED, e.getMessage()));
       throw new NotificationDeliveryException(e.getMessage(), e);
     }
   }
 
   public List<NotificationResponse> getHistory() {
-    return dbManager.getHistory().stream().map(NotificationResponse::from).toList();
+    return repository.findTop20ByOrderByIdDesc().stream().map(NotificationResponse::from).toList();
   }
 
   public NotificationResponse getLatestState() {
-    return NotificationResponse.from(dbManager.getLatestState());
+    return NotificationResponse.from(repository.findFirstByOrderByIdDesc().orElse(null));
+  }
+
+  private boolean isRecipientBlocked(String target) {
+    return target.toLowerCase().contains("blocked");
+  }
+
+  private boolean isRateLimited(String target) {
+    Instant oneMinuteAgo = Instant.now().minus(Duration.ofMinutes(1));
+    return repository.countByTargetAndCreatedAtGreaterThanEqual(target, oneMinuteAgo) >= RATE_LIMIT_PER_MINUTE;
   }
 }

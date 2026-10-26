@@ -10,33 +10,33 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.example.homework.notification.dto.NotificationRequest;
 import com.example.homework.notification.dto.NotificationResponse;
-import com.example.homework.notification.service.LegacyNotificationEngine;
+import com.example.homework.notification.service.NotificationService;
 
 @Controller
 @RequestMapping("/api/legacy/notifications")
 public class LegacyNotificationController {
 
-  private final LegacyNotificationEngine engine;
+  private final NotificationService notificationService;
 
-  public LegacyNotificationController(LegacyNotificationEngine engine) {
-    this.engine = engine;
+  public LegacyNotificationController(NotificationService notificationService) {
+    this.notificationService = notificationService;
   }
 
   @RequestMapping(value = "/send", method = RequestMethod.POST)
   @ResponseBody
   public NotificationResponse send(@RequestBody NotificationRequest request) throws Exception {
-    return engine.processNotification(request.channel(), request.target(), request.payload());
+    return notificationService.processNotification(request.channel(), request.target(), request.payload());
   }
 
   @RequestMapping(value = "/history", method = RequestMethod.GET)
   @ResponseBody
   public List<NotificationResponse> history() {
-    return engine.getHistory();
+    return notificationService.getHistory();
   }
 
   @RequestMapping(value = "/latest", method = RequestMethod.GET)
   @ResponseBody
   public NotificationResponse latest() {
-    return engine.getLatestState();
+    return notificationService.getLatestState();
   }
 }

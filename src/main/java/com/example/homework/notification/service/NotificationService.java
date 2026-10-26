@@ -13,13 +13,13 @@ import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.repository.LegacyDatabaseManager;
 
 @Service
-public class LegacyNotificationEngine {
+public class NotificationService {
 
   private final Map<NotificationChannel, NotificationHandler> handlers = new EnumMap<>(NotificationChannel.class);
 
   private final LegacyDatabaseManager dbManager;
 
-  public LegacyNotificationEngine(JdbcTemplate jdbcTemplate, List<NotificationHandler> handlers) {
+  public NotificationService(JdbcTemplate jdbcTemplate, List<NotificationHandler> handlers) {
     this.dbManager = new LegacyDatabaseManager(jdbcTemplate);
     for (NotificationHandler handler : handlers) {
       if (this.handlers.put(handler.channel(), handler) != null) {

@@ -1,4 +1,4 @@
-package com.example.homework.notification;
+package com.example.homework.notification.service;
 
 import java.util.List;
 import java.util.Map;
@@ -8,7 +8,9 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import com.example.homework.notification.dto.LegacyNotificationResponse;
 import com.example.homework.notification.handler.NotificationHandler;
+import com.example.homework.notification.repository.LegacyDatabaseManager;
 
 @Service
 public class LegacyNotificationEngine {

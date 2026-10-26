@@ -8,6 +8,9 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.example.homework.notification.config.NotificationProperties;
@@ -71,12 +74,9 @@ public class NotificationService {
     return NotificationResponse.from(sent);
   }
 
-  public List<NotificationResponse> getHistory() {
-    return repository.findTop20ByOrderByIdDesc().stream().map(NotificationResponse::from).toList();
-  }
-
-  public NotificationResponse getLatestState() {
-    return NotificationResponse.from(repository.findFirstByOrderByIdDesc().orElse(null));
+  public Page<NotificationResponse> getHistory(Pageable pageable) {
+    Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+    return repository.findAllByOrderByIdDesc(newestFirst).map(NotificationResponse::from);
   }
 
   private void validateRecipientNotBlocked(String target) {

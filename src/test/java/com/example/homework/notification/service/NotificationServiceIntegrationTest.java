@@ -58,7 +58,7 @@ public class NotificationServiceIntegrationTest {
     NotificationResponse response = notificationService.processNotification(new NotificationRequest(NotificationChannel.EMAIL, "buyer@example.com", "hello"));
 
     assertThat(response.status()).isEqualTo(NotificationStatus.SENT);
-    assertThat(notificationService.getHistory()).hasSize(1);
+    assertThat(repository.findAll()).hasSize(1);
   }
 
   @Test
@@ -72,7 +72,7 @@ public class NotificationServiceIntegrationTest {
       assertThat(ex.getMessage()).isEqualTo("Recipient is blocked.");
     }
 
-    assertThat(notificationService.getHistory()).isEmpty();
+    assertThat(repository.findAll()).isEmpty();
   }
 
   @Test
@@ -90,14 +90,14 @@ public class NotificationServiceIntegrationTest {
 
     sendEmail("someone@example.com");
 
-    assertThat(notificationService.getHistory()).hasSize(1);
+    assertThat(repository.findAll()).hasSize(1);
   }
 
   @Test
   void targetNotOnBlocklistIsNotBlocked() {
     sendEmail("blocked-user@example.com");
 
-    assertThat(notificationService.getHistory()).hasSize(1);
+    assertThat(repository.findAll()).hasSize(1);
   }
 
   @Test
@@ -118,8 +118,8 @@ public class NotificationServiceIntegrationTest {
       assertThat(ex.getMessage()).isEqualTo("Circuit breaker open for EMAIL.");
     }
 
-    // the rejected attempt is not stored: history holds only the three failures
-    assertThat(notificationService.getHistory())
+    // the rejected attempt is not stored: only the three failures are
+    assertThat(repository.findAll())
         .hasSize(3)
         .allMatch(n -> n.status() == NotificationStatus.FAILED);
   }
@@ -134,7 +134,7 @@ public class NotificationServiceIntegrationTest {
     sendEmail("ok-user@example.com");
     sendEmail("other-user@example.com");
 
-    assertThat(notificationService.getHistory()).hasSize(5);
+    assertThat(repository.findAll()).hasSize(5);
   }
 
   @Test
@@ -163,7 +163,7 @@ public class NotificationServiceIntegrationTest {
     assertThatThrownBy(() -> sendSms("busy-user@example.com", 1))
         .isInstanceOf(RateLimitExceededException.class)
         .hasMessage("Rate limit exceeded for recipient.");
-    assertThat(notificationService.getHistory()).hasSize(3);
+    assertThat(repository.findAll()).hasSize(3);
   }
 
   @Test
@@ -172,7 +172,7 @@ public class NotificationServiceIntegrationTest {
 
     sendSms("other-user@example.com", 1);
 
-    assertThat(notificationService.getHistory()).hasSize(4);
+    assertThat(repository.findAll()).hasSize(4);
   }
 
   @Test
@@ -190,7 +190,7 @@ public class NotificationServiceIntegrationTest {
 
     sendSms("busy-user@example.com", 1);
 
-    assertThat(notificationService.getHistory()).hasSize(4);
+    assertThat(repository.findAll()).hasSize(4);
   }
 
   private void failEmail(String target, int times) {

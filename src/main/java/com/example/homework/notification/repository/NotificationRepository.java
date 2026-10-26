@@ -1,10 +1,10 @@
 package com.example.homework.notification.repository;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 
@@ -22,7 +22,5 @@ public interface NotificationRepository extends ListCrudRepository<Notification,
       """)
   boolean hasLastSendsAllFailedSince(NotificationChannel channel, int count, Instant since);
 
-  List<Notification> findTop20ByOrderByIdDesc();
-
-  Optional<Notification> findFirstByOrderByIdDesc();
+  Page<Notification> findAllByOrderByIdDesc(Pageable pageable);
 }

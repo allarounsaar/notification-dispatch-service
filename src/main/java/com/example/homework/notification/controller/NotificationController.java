@@ -1,11 +1,11 @@
 package com.example.homework.notification.controller;
 
-import java.util.List;
-
 import jakarta.validation.Valid;
 
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,12 +34,7 @@ public class NotificationController {
   }
 
   @GetMapping
-  public List<NotificationResponse> history() {
-    return notificationService.getHistory();
-  }
-
-  @GetMapping("/latest")
-  public ResponseEntity<NotificationResponse> latest() {
-    return ResponseEntity.ofNullable(notificationService.getLatestState());
+  public Page<NotificationResponse> history(@ParameterObject Pageable pageable) {
+    return notificationService.getHistory(pageable);
   }
 }

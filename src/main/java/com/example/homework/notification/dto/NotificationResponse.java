@@ -18,9 +18,6 @@ public record NotificationResponse(
     Instant updatedAt) {
 
   public static NotificationResponse from(Notification notification) {
-    if (notification == null) {
-      return null;
-    }
     return new NotificationResponse(
         notification.id(),
         notification.channel(),

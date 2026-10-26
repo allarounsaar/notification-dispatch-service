@@ -7,7 +7,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import com.example.homework.notification.dto.LegacyNotificationResponse;
+import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.handler.NotificationHandler;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.repository.LegacyDatabaseManager;
@@ -32,7 +32,7 @@ public class LegacyNotificationEngine {
     }
   }
 
-  public synchronized LegacyNotificationResponse processNotification(NotificationChannel channel, String target, String payload)
+  public synchronized NotificationResponse processNotification(NotificationChannel channel, String target, String payload)
       throws Exception {
 
     String safeTarget = target != null ? target.trim() : null;
@@ -62,18 +62,18 @@ public class LegacyNotificationEngine {
     try {
       handler.execute(safeTarget, safePayload);
       dbManager.resetDatabaseFailures(id);
-      return LegacyNotificationResponse.from(dbManager.getDispatchById(id));
+      return NotificationResponse.from(dbManager.getDispatchById(id));
     } catch (Exception e) {
       dbManager.recordDatabaseFailure(id, safeTarget, e.getMessage());
       throw e;
     }
   }
 
-  public List<LegacyNotificationResponse> getHistory() {
-    return dbManager.getHistory().stream().map(LegacyNotificationResponse::from).toList();
+  public List<NotificationResponse> getHistory() {
+    return dbManager.getHistory().stream().map(NotificationResponse::from).toList();
   }
 
-  public LegacyNotificationResponse getLatestState() {
-    return LegacyNotificationResponse.from(dbManager.getLatestState());
+  public NotificationResponse getLatestState() {
+    return NotificationResponse.from(dbManager.getLatestState());
   }
 }

@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 
-import com.example.homework.notification.dto.LegacyNotificationResponse;
+import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 import com.example.homework.notification.service.LegacyNotificationEngine;
@@ -22,11 +22,11 @@ public class LegacyNotificationEngineIntegrationTest {
 
   @Test
   public void emailSuccessIsStoredAsSent() throws Exception {
-    LegacyNotificationResponse response = engine.processNotification(NotificationChannel.EMAIL, "buyer@example.com", "hello");
+    NotificationResponse response = engine.processNotification(NotificationChannel.EMAIL, "buyer@example.com", "hello");
 
-    assertThat(response.getStatus()).isEqualTo(NotificationStatus.SENT);
-    assertThat(response.getDispatchCount()).isEqualTo(1);
-    assertThat(response.getFailureCount()).isZero();
+    assertThat(response.status()).isEqualTo(NotificationStatus.SENT);
+    assertThat(response.dispatchCount()).isEqualTo(1);
+    assertThat(response.failureCount()).isZero();
     assertThat(engine.getHistory()).hasSize(1);
   }
 
@@ -66,9 +66,9 @@ public class LegacyNotificationEngineIntegrationTest {
       fail("Expected RuntimeException but got: " + ex.getClass().getName());
     }
 
-    LegacyNotificationResponse latest = engine.getLatestState();
-    assertThat(latest.getStatus()).isEqualTo(NotificationStatus.REJECTED);
-    assertThat(latest.getFailureCount()).isEqualTo(3);
-    assertThat(latest.getDispatchCount()).isEqualTo(4);
+    NotificationResponse latest = engine.getLatestState();
+    assertThat(latest.status()).isEqualTo(NotificationStatus.REJECTED);
+    assertThat(latest.failureCount()).isEqualTo(3);
+    assertThat(latest.dispatchCount()).isEqualTo(4);
   }
 }

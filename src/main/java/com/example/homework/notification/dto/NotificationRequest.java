@@ -9,5 +9,5 @@ import com.example.homework.notification.model.NotificationChannel;
 public record NotificationRequest(
     @NotNull NotificationChannel channel,
     @NotBlank @Size(max = 255) String target,
-    @Size(max = 10_000) String payload) {
+    @NotBlank @Size(max = 10_000) String payload) {
 }

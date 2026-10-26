@@ -5,9 +5,12 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.example.homework.notification.config.NotificationProperties;
+import com.example.homework.notification.dto.NotificationRequest;
 import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.exception.CircuitBreakerOpenException;
 import com.example.homework.notification.exception.NotificationDeliveryException;
@@ -21,6 +24,8 @@ import com.example.homework.notification.repository.NotificationRepository;
 
 @Service
 public class NotificationService {
+
+  private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
   private final Map<NotificationChannel, NotificationHandler> handlers = new EnumMap<>(NotificationChannel.class);
 
@@ -43,35 +48,19 @@ public class NotificationService {
     }
   }
 
-  public synchronized NotificationResponse processNotification(NotificationChannel channel, String target, String payload) {
+  public NotificationResponse processNotification(NotificationRequest request) {
+    NotificationChannel channel = request.channel();
+    String target = request.target().strip();
+    String payload = request.payload();
 
-    String safeTarget = target.trim();
-    String safePayload = payload != null ? payload : "";
+    validateCircuitBreakerClosed();
+    validateRecipientNotBlocked(target);
+    validateRecipientRateLimit(target);
 
-    if (isRecipientBlocked(safeTarget)) {
-      throw new RecipientBlockedException("Recipient is blocked.");
-    }
+    Notification notification = repository.save(Notification.create(channel, target, payload));
+    Notification sent = send(notification);
 
-    if (isRateLimited(safeTarget)) {
-      throw new RateLimitExceededException("Rate limit exceeded for recipient.");
-    }
-
-    Notification notification = repository.save(Notification.create(channel, safeTarget, safePayload));
-
-    if (repository.hasLastSendsAllFailed(properties.circuitBreakerFailureThreshold())) {
-      repository.save(notification.withStatus(NotificationStatus.REJECTED, "Circuit breaker OPEN via database state."));
-      throw new CircuitBreakerOpenException("Circuit breaker OPEN via database state.");
-    }
-
-    NotificationHandler handler = handlers.get(channel);
-
-    try {
-      handler.execute(safeTarget, safePayload);
-      return NotificationResponse.from(repository.save(notification.withStatus(NotificationStatus.SENT, "SENT")));
-    } catch (Exception e) {
-      repository.save(notification.withStatus(NotificationStatus.FAILED, e.getMessage()));
-      throw new NotificationDeliveryException(e.getMessage(), e);
-    }
+    return NotificationResponse.from(sent);
   }
 
   public List<NotificationResponse> getHistory() {
@@ -82,12 +71,35 @@ public class NotificationService {
     return NotificationResponse.from(repository.findFirstByOrderByIdDesc().orElse(null));
   }
 
-  private boolean isRecipientBlocked(String target) {
-    return target.toLowerCase().contains("blocked");
+  private void validateRecipientNotBlocked(String target) {
+    if (target.toLowerCase().contains("blocked")) {
+      throw new RecipientBlockedException("Recipient is blocked.");
+    }
   }
 
-  private boolean isRateLimited(String target) {
+  private void validateRecipientRateLimit(String target) {
     Instant windowStart = Instant.now().minus(properties.rateLimitWindow());
-    return repository.countByTargetAndCreatedAtGreaterThanEqual(target, windowStart) >= properties.rateLimitMaxRequests();
+    if (repository.countByTargetAndCreatedAtGreaterThanEqual(target, windowStart) >= properties.rateLimitMaxRequests()) {
+      throw new RateLimitExceededException("Rate limit exceeded for recipient.");
+    }
+  }
+
+  // fails fast before anything is stored; rejections are logged, not persisted
+  private void validateCircuitBreakerClosed() {
+    if (repository.hasLastSendsAllFailed(properties.circuitBreakerFailureThreshold())) {
+      log.warn("Circuit breaker open, rejecting notification");
+      throw new CircuitBreakerOpenException("Circuit breaker OPEN via database state.");
+    }
+  }
+
+  private Notification send(Notification notification) {
+    try {
+      NotificationHandler handler = handlers.get(notification.channel());
+      handler.execute(notification.target(), notification.payload());
+      return repository.save(notification.withStatus(NotificationStatus.SENT, "SENT"));
+    } catch (Exception e) {
+      repository.save(notification.withStatus(NotificationStatus.FAILED, e.getMessage()));
+      throw new NotificationDeliveryException(e.getMessage(), e);
+    }
   }
 }

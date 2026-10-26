@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.example.homework.notification.dto.NotificationRequest;
 import com.example.homework.notification.dto.NotificationResponse;
 import com.example.homework.notification.exception.CircuitBreakerOpenException;
 import com.example.homework.notification.exception.NotificationDeliveryException;
@@ -32,7 +33,7 @@ public class NotificationServiceIntegrationTest {
 
   @Test
   public void emailSuccessIsStoredAsSent() {
-    NotificationResponse response = notificationService.processNotification(NotificationChannel.EMAIL, "buyer@example.com", "hello");
+    NotificationResponse response = notificationService.processNotification(new NotificationRequest(NotificationChannel.EMAIL, "buyer@example.com", "hello"));
 
     assertThat(response.status()).isEqualTo(NotificationStatus.SENT);
     assertThat(notificationService.getHistory()).hasSize(1);
@@ -41,7 +42,7 @@ public class NotificationServiceIntegrationTest {
   @Test
   public void blockedTargetFailsBeforeDispatchIsInserted() {
     try {
-      notificationService.processNotification(NotificationChannel.SMS, "blocked-user@example.com", "hello");
+      notificationService.processNotification(new NotificationRequest(NotificationChannel.SMS, "blocked-user@example.com", "hello"));
       fail("Expected blocked target to fail");
     } catch (RecipientBlockedException ex) {
       assertThat(ex.getMessage()).isEqualTo("Recipient is blocked.");
@@ -54,7 +55,7 @@ public class NotificationServiceIntegrationTest {
   public void threeFailuresOpenCircuitBreakerForNextAttempt() {
     for (int i = 0; i < 3; i++) {
       try {
-        notificationService.processNotification(NotificationChannel.EMAIL, "error-user@example.com", "boom");
+        notificationService.processNotification(new NotificationRequest(NotificationChannel.EMAIL, "error-user@example.com", "boom"));
         fail("Expected email failure");
       } catch (NotificationDeliveryException ex) {
         assertThat(ex.getMessage()).isEqualTo("SMTP Timeout");
@@ -62,13 +63,15 @@ public class NotificationServiceIntegrationTest {
     }
 
     try {
-      notificationService.processNotification(NotificationChannel.SMS, "ok-user@example.com", "hello");
+      notificationService.processNotification(new NotificationRequest(NotificationChannel.SMS, "ok-user@example.com", "hello"));
       fail("Expected circuit breaker to reject the request");
     } catch (CircuitBreakerOpenException ex) {
       assertThat(ex.getMessage()).isEqualTo("Circuit breaker OPEN via database state.");
     }
 
-    NotificationResponse latest = notificationService.getLatestState();
-    assertThat(latest.status()).isEqualTo(NotificationStatus.REJECTED);
+    // the rejected attempt is not stored: history holds only the three failures
+    assertThat(notificationService.getHistory())
+        .hasSize(3)
+        .allMatch(n -> n.status() == NotificationStatus.FAILED);
   }
 }

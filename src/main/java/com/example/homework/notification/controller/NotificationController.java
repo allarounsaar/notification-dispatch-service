@@ -30,7 +30,7 @@ public class NotificationController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public NotificationResponse send(@Valid @RequestBody NotificationRequest request) {
-    return notificationService.processNotification(request.channel(), request.target(), request.payload());
+    return notificationService.processNotification(request);
   }
 
   @GetMapping

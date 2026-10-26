@@ -42,7 +42,7 @@ class GlobalExceptionHandlerTest {
 
     assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
     assertThat(result).bodyJson().extractingPath("$.detail")
-        .isEqualTo("channel: must not be null; target: must not be blank");
+        .isEqualTo("channel: must not be null; payload: must not be blank; target: must not be blank");
   }
 
   @Test
@@ -75,7 +75,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void unexpectedErrorHidesDetails() {
-    willThrow(new IllegalStateException("db password=secret")).given(notificationService).processNotification(any(), any(), any());
+    willThrow(new IllegalStateException("db password=secret")).given(notificationService).processNotification(any());
 
     MvcTestResult result = post(VALID_BODY);
 
@@ -84,7 +84,7 @@ class GlobalExceptionHandlerTest {
   }
 
   private void assertStatusFor(RuntimeException exception, HttpStatus expected) {
-    willThrow(exception).given(notificationService).processNotification(any(), any(), any());
+    willThrow(exception).given(notificationService).processNotification(any());
 
     MvcTestResult result = post(VALID_BODY);
 

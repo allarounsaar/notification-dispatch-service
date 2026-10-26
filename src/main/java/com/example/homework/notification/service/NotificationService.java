@@ -17,7 +17,7 @@ import com.example.homework.notification.exception.CircuitBreakerOpenException;
 import com.example.homework.notification.exception.NotificationDeliveryException;
 import com.example.homework.notification.exception.RateLimitExceededException;
 import com.example.homework.notification.exception.RecipientBlockedException;
-import com.example.homework.notification.handler.NotificationHandler;
+import com.example.homework.notification.sender.NotificationSender;
 import com.example.homework.notification.model.Notification;
 import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
@@ -28,7 +28,7 @@ public class NotificationService {
 
   private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
-  private final Map<NotificationChannel, NotificationHandler> handlers = new EnumMap<>(NotificationChannel.class);
+  private final Map<NotificationChannel, NotificationSender> senders = new EnumMap<>(NotificationChannel.class);
 
   private final NotificationRepository repository;
 
@@ -37,19 +37,19 @@ public class NotificationService {
   private final Clock clock;
 
   public NotificationService(
-      NotificationRepository repository, List<NotificationHandler> handlers, NotificationProperties properties,
+      NotificationRepository repository, List<NotificationSender> senders, NotificationProperties properties,
       Clock clock) {
     this.repository = repository;
     this.properties = properties;
     this.clock = clock;
-    for (NotificationHandler handler : handlers) {
-      if (this.handlers.put(handler.channel(), handler) != null) {
-        throw new IllegalStateException("Multiple handlers for channel " + handler.channel());
+    for (NotificationSender sender : senders) {
+      if (this.senders.put(sender.channel(), sender) != null) {
+        throw new IllegalStateException("Multiple senders for channel " + sender.channel());
       }
     }
     // fail on startup rather than on the first request for a channel nobody handles
-    if (this.handlers.size() != NotificationChannel.values().length) {
-      throw new IllegalStateException("Missing handler for some of " + List.of(NotificationChannel.values()));
+    if (this.senders.size() != NotificationChannel.values().length) {
+      throw new IllegalStateException("Missing sender for some of " + List.of(NotificationChannel.values()));
     }
   }
 
@@ -99,8 +99,8 @@ public class NotificationService {
 
   private Notification send(Notification notification) {
     try {
-      NotificationHandler handler = handlers.get(notification.channel());
-      handler.execute(notification.target(), notification.payload());
+      NotificationSender sender = senders.get(notification.channel());
+      sender.send(notification.target(), notification.payload());
       return repository.save(notification.withStatus(NotificationStatus.SENT, "SENT", clock.instant()));
     } catch (Exception e) {
       repository.save(notification.withStatus(NotificationStatus.FAILED, e.getMessage(), clock.instant()));

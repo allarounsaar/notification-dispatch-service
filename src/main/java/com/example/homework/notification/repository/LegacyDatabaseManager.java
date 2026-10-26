@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 import com.example.homework.notification.model.Notification;
+import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 
 public class LegacyDatabaseManager {
@@ -16,7 +17,7 @@ public class LegacyDatabaseManager {
   private final JdbcTemplate jdbcTemplate;
   private final RowMapper<Notification> rowMapper = (rs, rowNum) -> new Notification(
       rs.getLong("id"),
-      rs.getString("tp"),
+      NotificationChannel.valueOf(rs.getString("channel")),
       rs.getString("tgt"),
       rs.getString("pld"),
       NotificationStatus.valueOf(rs.getString("st")),
@@ -47,7 +48,7 @@ public class LegacyDatabaseManager {
     return recentCount != null && recentCount.intValue() >= 3;
   }
 
-  public long openDispatch(final String type, final String target, final String payload) {
+  public long openDispatch(final NotificationChannel channel, final String target, final String payload) {
     final long id = getNextId();
     final int nextDispatchCount = getTotalDispatches() + 1;
     final int currentFailureCount = getFailureCountFromDatabase();
@@ -55,10 +56,10 @@ public class LegacyDatabaseManager {
     final Timestamp now = new Timestamp(System.currentTimeMillis());
 
     jdbcTemplate.update(
-        "insert into ntf_tx(id, tp, tgt, pld, st, fc, dc, bl, lm, crt, upd) "
+        "insert into ntf_tx(id, channel, tgt, pld, st, fc, dc, bl, lm, crt, upd) "
             + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         Long.valueOf(id),
-        type,
+        channel.name(),
         target,
         payload,
         NotificationStatus.NEW.name(),
@@ -123,15 +124,6 @@ public class LegacyDatabaseManager {
         NotificationStatus.SENT.name(),
         Integer.valueOf(0),
         "SENT",
-        new Timestamp(System.currentTimeMillis()),
-        Long.valueOf(id));
-  }
-
-  public void recordUnsupportedType(long id, String type) {
-    jdbcTemplate.update(
-        "update ntf_tx set st = ?, lm = ?, upd = ? where id = ?",
-        NotificationStatus.UNSUPPORTED.name(),
-        shorten("Unsupported type: " + type),
         new Timestamp(System.currentTimeMillis()),
         Long.valueOf(id));
   }

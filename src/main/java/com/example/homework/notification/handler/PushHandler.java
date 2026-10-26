@@ -2,11 +2,13 @@ package com.example.homework.notification.handler;
 
 import org.springframework.stereotype.Component;
 
+import com.example.homework.notification.model.NotificationChannel;
+
 @Component
 public class PushHandler implements NotificationHandler {
   @Override
-  public String type() {
-    return "PUSH";
+  public NotificationChannel channel() {
+    return NotificationChannel.PUSH;
   }
 
   @Override

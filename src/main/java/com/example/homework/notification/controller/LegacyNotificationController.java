@@ -25,7 +25,7 @@ public class LegacyNotificationController {
   @RequestMapping(value = "/send", method = RequestMethod.POST)
   @ResponseBody
   public LegacyNotificationResponse send(@RequestBody LegacyNotificationRequest request) throws Exception {
-    return engine.processNotification(request.getType(), request.getTarget(), request.getPayload());
+    return engine.processNotification(request.getChannel(), request.getTarget(), request.getPayload());
   }
 
   @RequestMapping(value = "/history", method = RequestMethod.GET)

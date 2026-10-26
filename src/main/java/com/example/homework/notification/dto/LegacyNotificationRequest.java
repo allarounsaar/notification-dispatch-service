@@ -1,17 +1,19 @@
 package com.example.homework.notification.dto;
 
+import com.example.homework.notification.model.NotificationChannel;
+
 public class LegacyNotificationRequest {
 
-  private String type;
+  private NotificationChannel channel;
   private String target;
   private String payload;
 
-  public String getType() {
-    return type;
+  public NotificationChannel getChannel() {
+    return channel;
   }
 
-  public void setType(String type) {
-    this.type = type;
+  public void setChannel(NotificationChannel channel) {
+    this.channel = channel;
   }
 
   public String getTarget() {

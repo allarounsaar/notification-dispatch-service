@@ -2,11 +2,13 @@ package com.example.homework.notification.handler;
 
 import org.springframework.stereotype.Component;
 
+import com.example.homework.notification.model.NotificationChannel;
+
 @Component
 public class EmailHandler implements NotificationHandler {
   @Override
-  public String type() {
-    return "EMAIL";
+  public NotificationChannel channel() {
+    return NotificationChannel.EMAIL;
   }
 
   @Override

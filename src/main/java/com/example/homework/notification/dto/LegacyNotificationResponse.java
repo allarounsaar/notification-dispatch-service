@@ -3,12 +3,13 @@ package com.example.homework.notification.dto;
 import java.sql.Timestamp;
 
 import com.example.homework.notification.model.Notification;
+import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 
 public class LegacyNotificationResponse {
 
   private long id;
-  private String type;
+  private NotificationChannel channel;
   private String target;
   private String payload;
   private NotificationStatus status;
@@ -26,7 +27,7 @@ public class LegacyNotificationResponse {
 
     LegacyNotificationResponse response = new LegacyNotificationResponse();
     response.setId(notification.id());
-    response.setType(notification.type());
+    response.setChannel(notification.channel());
     response.setTarget(notification.target());
     response.setPayload(notification.payload());
     response.setStatus(notification.status());
@@ -47,12 +48,12 @@ public class LegacyNotificationResponse {
     this.id = id;
   }
 
-  public String getType() {
-    return type;
+  public NotificationChannel getChannel() {
+    return channel;
   }
 
-  public void setType(String type) {
-    this.type = type;
+  public void setChannel(NotificationChannel channel) {
+    this.channel = channel;
   }
 
   public String getTarget() {

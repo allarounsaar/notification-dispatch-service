@@ -4,7 +4,7 @@ import java.time.Instant;
 
 public record Notification(
     long id,
-    String type,
+    NotificationChannel channel,
     String target,
     String payload,
     NotificationStatus status,

@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 
 import com.example.homework.notification.dto.LegacyNotificationResponse;
+import com.example.homework.notification.model.NotificationChannel;
 import com.example.homework.notification.model.NotificationStatus;
 import com.example.homework.notification.service.LegacyNotificationEngine;
 
@@ -21,7 +22,7 @@ public class LegacyNotificationEngineIntegrationTest {
 
   @Test
   public void emailSuccessIsStoredAsSent() throws Exception {
-    LegacyNotificationResponse response = engine.processNotification("EMAIL", "buyer@example.com", "hello");
+    LegacyNotificationResponse response = engine.processNotification(NotificationChannel.EMAIL, "buyer@example.com", "hello");
 
     assertThat(response.getStatus()).isEqualTo(NotificationStatus.SENT);
     assertThat(response.getDispatchCount()).isEqualTo(1);
@@ -32,7 +33,7 @@ public class LegacyNotificationEngineIntegrationTest {
   @Test
   public void blockedTargetFailsBeforeDispatchIsInserted() {
     try {
-      engine.processNotification("SMS", "blocked-user@example.com", "hello");
+      engine.processNotification(NotificationChannel.SMS, "blocked-user@example.com", "hello");
       fail("Expected blocked target to fail");
     } catch (RuntimeException ex) {
       assertThat(ex.getMessage()).isEqualTo("Business Rule Violation: User is blacklisted or rate-limited by DB policy.");
@@ -44,24 +45,10 @@ public class LegacyNotificationEngineIntegrationTest {
   }
 
   @Test
-  public void unsupportedTypeIsStoredAsUnknown() {
-    try {
-      engine.processNotification("FAX", "ops@example.com", "hello");
-      fail("Expected unsupported type to fail");
-    } catch (Exception ex) {
-      assertThat(ex.getMessage()).isEqualTo("Unsupported type: FAX");
-    }
-
-    LegacyNotificationResponse latest = engine.getLatestState();
-    assertThat(latest.getStatus()).isEqualTo(NotificationStatus.UNSUPPORTED);
-    assertThat(latest.getMessage()).isEqualTo("Unsupported type: FAX");
-  }
-
-  @Test
   public void threeFailuresOpenCircuitBreakerForNextAttempt() {
     for (int i = 0; i < 3; i++) {
       try {
-        engine.processNotification("EMAIL", "error-user@example.com", "boom");
+        engine.processNotification(NotificationChannel.EMAIL, "error-user@example.com", "boom");
         fail("Expected email failure");
       } catch (RuntimeException ex) {
         assertThat(ex.getMessage()).isEqualTo("SMTP Timeout");
@@ -71,7 +58,7 @@ public class LegacyNotificationEngineIntegrationTest {
     }
 
     try {
-      engine.processNotification("SMS", "ok-user@example.com", "hello");
+      engine.processNotification(NotificationChannel.SMS, "ok-user@example.com", "hello");
       fail("Expected circuit breaker to reject the request");
     } catch (RuntimeException ex) {
       assertThat(ex.getMessage()).isEqualTo("Circuit breaker OPEN via database state.");

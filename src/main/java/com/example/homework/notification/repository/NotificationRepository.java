@@ -9,17 +9,18 @@ import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 
 import com.example.homework.notification.model.Notification;
+import com.example.homework.notification.model.NotificationChannel;
 
 public interface NotificationRepository extends ListCrudRepository<Notification, UUID> {
 
   long countByTargetAndCreatedAtGreaterThanEqual(String target, Instant since);
 
   @Query("""
-      select count(*) = :count
-      from (select status from notification where status in ('SENT', 'FAILED') order by id desc limit :count) last_completed
+      select count(*) = :count and max(updated_at) >= :since
+      from (select status, updated_at from notification where channel = :channel and status in ('SENT', 'FAILED') order by id desc limit :count) last_completed
       where status = 'FAILED'
       """)
-  boolean hasLastSendsAllFailed(int count);
+  boolean hasLastSendsAllFailedSince(NotificationChannel channel, int count, Instant since);
 
   List<Notification> findTop20ByOrderByIdDesc();
 

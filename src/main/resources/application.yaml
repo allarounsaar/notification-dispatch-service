@@ -18,6 +18,7 @@ notification:
   rate-limit-max-requests: 3
   rate-limit-window: 1m
   circuit-breaker-failure-threshold: 3
+  circuit-breaker-open-duration: 30s
 
 springdoc:
   api-docs:

@@ -58,7 +58,7 @@ public class NotificationService {
     String target = request.target().strip();
     String payload = request.payload();
 
-    validateCircuitBreakerClosed();
+    validateCircuitBreakerClosed(channel);
     validateRecipientNotBlocked(target);
     validateRecipientRateLimit(target);
 
@@ -89,11 +89,11 @@ public class NotificationService {
     }
   }
 
-  // fails fast before anything is stored; rejections are logged, not persisted
-  private void validateCircuitBreakerClosed() {
-    if (repository.hasLastSendsAllFailed(properties.circuitBreakerFailureThreshold())) {
-      log.warn("Circuit breaker open, rejecting notification");
-      throw new CircuitBreakerOpenException("Circuit breaker OPEN via database state.");
+  private void validateCircuitBreakerClosed(NotificationChannel channel) {
+    Instant openSince = clock.instant().minus(properties.circuitBreakerOpenDuration());
+    if (repository.hasLastSendsAllFailedSince(channel, properties.circuitBreakerFailureThreshold(), openSince)) {
+      log.warn("Circuit breaker open for {}, rejecting notification", channel);
+      throw new CircuitBreakerOpenException("Circuit breaker open for " + channel + ".");
     }
   }
 

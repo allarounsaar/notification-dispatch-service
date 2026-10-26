@@ -69,7 +69,7 @@ class GlobalExceptionHandlerTest {
   void serviceExceptionsMapToStatusCodes() {
     assertStatusFor(new RecipientBlockedException("Recipient is blocked."), HttpStatus.UNPROCESSABLE_CONTENT);
     assertStatusFor(new RateLimitExceededException("Rate limit exceeded for recipient."), HttpStatus.TOO_MANY_REQUESTS);
-    assertStatusFor(new CircuitBreakerOpenException("Circuit breaker OPEN via database state."), HttpStatus.SERVICE_UNAVAILABLE);
+    assertStatusFor(new CircuitBreakerOpenException("Circuit breaker open for EMAIL."), HttpStatus.SERVICE_UNAVAILABLE);
     assertStatusFor(new NotificationDeliveryException("SMTP Timeout", new RuntimeException()), HttpStatus.BAD_GATEWAY);
   }
 

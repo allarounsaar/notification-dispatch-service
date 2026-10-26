@@ -76,16 +76,48 @@ public class NotificationServiceIntegrationTest {
     }
 
     try {
-      notificationService.processNotification(new NotificationRequest(NotificationChannel.SMS, "ok-user@example.com", "hello"));
+      notificationService.processNotification(new NotificationRequest(NotificationChannel.EMAIL, "ok-user@example.com", "hello"));
       fail("Expected circuit breaker to reject the request");
     } catch (CircuitBreakerOpenException ex) {
-      assertThat(ex.getMessage()).isEqualTo("Circuit breaker OPEN via database state.");
+      assertThat(ex.getMessage()).isEqualTo("Circuit breaker open for EMAIL.");
     }
 
     // the rejected attempt is not stored: history holds only the three failures
     assertThat(notificationService.getHistory())
         .hasSize(3)
         .allMatch(n -> n.status() == NotificationStatus.FAILED);
+  }
+
+  @Test
+  void circuitBreakerLetsRequestThroughAfterOpenDurationAndCloses() {
+    failEmail("error-user@example.com", 3);
+    now = now.plusSeconds(29);
+    assertThatThrownBy(() -> sendEmail("ok-user@example.com")).isInstanceOf(CircuitBreakerOpenException.class);
+
+    now = now.plusSeconds(2);
+    sendEmail("ok-user@example.com");
+    sendEmail("other-user@example.com");
+
+    assertThat(notificationService.getHistory()).hasSize(5);
+  }
+
+  @Test
+  void circuitBreakerReopensWhenTrialRequestFails() {
+    failEmail("error-user@example.com", 3);
+    now = now.plusSeconds(31);
+
+    failEmail("error-user-2@example.com", 1);
+
+    assertThatThrownBy(() -> sendEmail("ok-user@example.com")).isInstanceOf(CircuitBreakerOpenException.class);
+  }
+
+  @Test
+  void circuitBreakerIsPerChannel() {
+    failEmail("error-user@example.com", 3);
+
+    sendSms("ok-user@example.com", 1);
+
+    assertThatThrownBy(() -> sendEmail("ok-user@example.com")).isInstanceOf(CircuitBreakerOpenException.class);
   }
 
   @Test
@@ -123,6 +155,18 @@ public class NotificationServiceIntegrationTest {
     sendSms("busy-user@example.com", 1);
 
     assertThat(notificationService.getHistory()).hasSize(4);
+  }
+
+  private void failEmail(String target, int times) {
+    for (int i = 0; i < times; i++) {
+      assertThatThrownBy(() -> notificationService.processNotification(
+          new NotificationRequest(NotificationChannel.EMAIL, target, "boom")))
+          .isInstanceOf(NotificationDeliveryException.class);
+    }
+  }
+
+  private void sendEmail(String target) {
+    notificationService.processNotification(new NotificationRequest(NotificationChannel.EMAIL, target, "hello"));
   }
 
   private void sendSms(String target, int times) {

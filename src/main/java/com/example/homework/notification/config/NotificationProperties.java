@@ -16,5 +16,7 @@ public record NotificationProperties(
     @NotNull
     Duration rateLimitWindow,
     @Positive
-    int circuitBreakerFailureThreshold) {
+    int circuitBreakerFailureThreshold,
+    @NotNull
+    Duration circuitBreakerOpenDuration) {
 }

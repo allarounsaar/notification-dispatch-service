@@ -18,6 +18,10 @@ repositories {
     mavenCentral()
 }
 
+// CVE-2026-110879 (jackson-databind): Boot 4.1.2 ships 3.1.7 and 2.21.7; remove once a Boot release includes the fix
+ext['jackson-bom.version'] = '3.1.8'
+ext['jackson-2-bom.version'] = '2.21.8'
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-h2console'
     implementation 'org.springframework.boot:spring-boot-starter-data-jdbc'
